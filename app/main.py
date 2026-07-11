@@ -34,6 +34,16 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Minans API", version="1.0.0", lifespan=lifespan)
 
+
+@app.middleware("http")
+async def no_cache_api_responses(request, call_next):
+    # /api yanıtları kişisel finans verisi içerir; ara proxy'ler cache'lemesin.
+    response = await call_next(request)
+    if request.url.path.startswith("/api"):
+        response.headers["Cache-Control"] = "no-store, private"
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
