@@ -247,6 +247,7 @@ class ApiClient {
 | POST | `/api/auth/refresh` | ✗ | — |
 | POST | `/api/auth/logout` | ✗ | AuthService.signOut |
 | GET | `/api/auth/me` | ✓ | getCurrentUserModel |
+| DELETE | `/api/auth/account` | ✓ | AuthService.deleteAccount |
 
 ### POST `/api/auth/register` → `201`
 **İstek**
@@ -285,6 +286,16 @@ Yanıt register ile aynı. **Hatalar:** `401 invalid-credential`, `404 user-not-
 ```json
 { "id": "uuid", "firstName": "Ahmet", "lastName": "Kaya", "email": "atkaya03@gmail.com" }
 ```
+
+### DELETE `/api/auth/account` → `204`
+```json
+{ "confirmation": "delete" }
+```
+Kullanıcı ve tüm verileri (işlemler, hedefler, varlıklar, kartlar, oturumlar vb.) **kalıcı olarak** silinir.
+**Hatalar:** `400 invalid-confirmation` (onay metni "delete" değilse), `401 unauthorized`.
+> Modal'de kullanıcıdan `delete` yazması istenir; input değeri `confirmation` alanında gönderilir
+> (backend büyük/küçük harfe ve baştaki/sondaki boşluğa toleranslıdır). `204` dönünce
+> `TokenStorage.clear()` çağır ve login ekranına yönlendir — hesap silindiği için tüm token'lar zaten geçersizdir.
 
 ### Dart — AuthService
 ```dart
@@ -327,6 +338,12 @@ class AuthService {
       } catch (_) {}
     }
     await _tokens.clear();
+  }
+
+  /// Hesabı kalıcı olarak siler. [confirmation] modal'deki input değeridir ("delete").
+  Future<void> deleteAccount(String confirmation) async {
+    await _api.delete('/api/auth/account', body: {'confirmation': confirmation});
+    await _tokens.clear(); // otomatik çıkış
   }
 
   Future<Map<String, dynamic>> me() async => await _api.get('/api/auth/me');

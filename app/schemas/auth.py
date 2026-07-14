@@ -24,6 +24,10 @@ class LogoutRequest(BaseModel):
     refreshToken: str
 
 
+class DeleteAccountRequest(BaseModel):
+    confirmation: str = Field(min_length=1)
+
+
 class UserOut(BaseModel):
     id: str
     firstName: str

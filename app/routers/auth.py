@@ -16,6 +16,7 @@ from ..errors import AppError
 from ..models import RefreshToken, User
 from ..schemas import (
     AuthResponse,
+    DeleteAccountRequest,
     LoginRequest,
     LogoutRequest,
     RefreshRequest,
@@ -159,3 +160,27 @@ async def logout(body: LogoutRequest, db: AsyncSession = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)):
     return UserOut(**user_out(user))
+
+
+@router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_account(
+    body: DeleteAccountRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Hesabı kalıcı olarak siler. Onay metni "delete" olmalıdır.
+
+    users satırı silinince tüm veriler (transactions, goals, assets, cards,
+    refresh_tokens vb.) ON DELETE CASCADE ile birlikte silinir.
+    """
+    if body.confirmation.strip().lower() != "delete":
+        raise AppError(
+            400,
+            "invalid-confirmation",
+            'Hesabı silmek için onay alanına "delete" yazmalısınız.',
+        )
+
+    _attempts.pop(user.email, None)
+    await db.delete(user)
+    await db.commit()
+    return
