@@ -4,7 +4,7 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Optional
 
-from .models import Asset, Card, Goal, RecurringPayment, Transaction, User
+from .models import Asset, Card, Goal, GoalContribution, RecurringPayment, Transaction, User
 
 
 def _f(value: Any) -> Optional[float]:
@@ -42,14 +42,29 @@ def transaction_out(t: Transaction) -> dict:
 
 
 def goal_out(g: Goal) -> dict:
+    target = _f(g.target_amount) or 0.0
+    current = _f(g.current_amount) or 0.0
+    progress = round(current / target * 100, 2) if target > 0 else 0.0
     return {
         "id": str(g.id),
         "name": g.name,
-        "type": g.type,
-        "amount": _f(g.amount),
-        "unit": g.unit,
-        "buyPrice": _f(g.buy_price),
+        "icon": g.icon,
+        "targetAmount": target,
+        "currentAmount": current,
+        "progress": progress,
+        "completed": current >= target,
         "createdAt": g.created_at,
+        "updatedAt": g.updated_at,
+    }
+
+
+def goal_contribution_out(c: GoalContribution) -> dict:
+    return {
+        "id": str(c.id),
+        "goalId": str(c.goal_id),
+        "amount": _f(c.amount),
+        "note": c.note,
+        "createdAt": c.created_at,
     }
 
 

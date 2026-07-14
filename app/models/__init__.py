@@ -11,7 +11,7 @@ from .asset import Asset
 from .base import JSONType, UUIDType, created_ts, ts, uuid_pk
 from .card import Card
 from .enums import AssetTxType, BankTypeEnum, CardTypeEnum, TxType
-from .goal import Goal
+from .goal import Goal, GoalContribution
 from .push_subscription import PushSubscription
 from .recurring_payment import RecurringPayment
 from .transaction import Transaction
@@ -36,6 +36,7 @@ __all__ = [
     "Card",
     "Transaction",
     "Goal",
+    "GoalContribution",
     "Asset",
     "RecurringPayment",
     "AiInsight",

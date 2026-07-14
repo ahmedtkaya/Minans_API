@@ -197,8 +197,20 @@ async def main():
 
         print("\n[Goals / Recurring]")
         r = await c.post("/api/goals", headers=H, json={
-            "name": "Ev için altın", "type": "gold", "amount": 100, "unit": "gram", "buyPrice": 2450})
-        check("goal 201", r.status_code == 201 and r.json()["buyPrice"] == 2450.0, r.text)
+            "name": "Acil Durum Fonu", "icon": "shield",
+            "targetAmount": 100000, "currentAmount": 50000})
+        check("goal 201 progress 50", r.status_code == 201 and r.json()["progress"] == 50.0, r.text)
+        goal_id = r.json()["id"]
+        r = await c.post(f"/api/goals/{goal_id}/contributions", headers=H, json={"amount": 10000})
+        check("contribution -> currentAmount 60000, progress 60",
+              r.status_code == 201 and r.json()["currentAmount"] == 60000.0
+              and r.json()["progress"] == 60.0, r.text)
+        r = await c.post(f"/api/goals/{goal_id}/contributions", headers=H, json={"amount": -70000})
+        check("over-withdraw 400", r.status_code == 400, r.text)
+        r = await c.get(f"/api/goals/{goal_id}/contributions", headers=H)
+        check("contributions listed (2)", r.status_code == 200 and len(r.json()) == 2, r.text)
+        r = await c.patch(f"/api/goals/{goal_id}", headers=H, json={"targetAmount": 60000})
+        check("patch target -> completed", r.status_code == 200 and r.json()["completed"], r.text)
         r = await c.post("/api/recurring-payments", headers=H,
                          json={"title": "Kira", "amount": 15000, "type": "expense"})
         check("recurring 201", r.status_code == 201 and r.json()["title"] == "Kira", r.text)

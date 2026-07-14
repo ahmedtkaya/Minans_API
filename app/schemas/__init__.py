@@ -20,7 +20,13 @@ from .auth import (
 )
 from .card import CardCreate, CardOut
 from .common import ORMModel
-from .goal import GoalCreate, GoalOut
+from .goal import (
+    GoalContributionCreate,
+    GoalContributionOut,
+    GoalCreate,
+    GoalOut,
+    GoalUpdate,
+)
 from .insight import InsightItem, InsightsResponse
 from .market import MarketPrices
 from .push import PushSubscribeRequest
@@ -51,7 +57,10 @@ __all__ = [
     "TransactionOut",
     # goals
     "GoalCreate",
+    "GoalUpdate",
     "GoalOut",
+    "GoalContributionCreate",
+    "GoalContributionOut",
     # assets
     "AssetCreate",
     "AssetOut",

@@ -49,18 +49,29 @@ CREATE TABLE IF NOT EXISTS transactions (
 CREATE INDEX IF NOT EXISTS idx_tx_user_date ON transactions(user_id, date DESC);
 CREATE INDEX IF NOT EXISTS idx_tx_user_type ON transactions(user_id, type);
 
--- ─── goals ───────────────────────────────────────────────
+-- ─── goals (hedef birikimler) ────────────────────────────
 CREATE TABLE IF NOT EXISTS goals (
-    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name       TEXT NOT NULL,
-    type       TEXT NOT NULL,
-    amount     NUMERIC(18,6) NOT NULL,
-    unit       TEXT NOT NULL,
-    buy_price  NUMERIC(18,2) NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name           TEXT NOT NULL,
+    icon           TEXT NOT NULL DEFAULT 'savings',
+    target_amount  NUMERIC(18,2) NOT NULL CHECK (target_amount > 0),
+    current_amount NUMERIC(18,2) NOT NULL DEFAULT 0 CHECK (current_amount >= 0),
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_goals_user ON goals(user_id, created_at DESC);
+
+-- ─── goal_contributions (hedefe ekleme/çekme hareketleri) ─
+CREATE TABLE IF NOT EXISTS goal_contributions (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    goal_id    UUID NOT NULL REFERENCES goals(id) ON DELETE CASCADE,
+    user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    amount     NUMERIC(18,2) NOT NULL,
+    note       TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS idx_goal_contrib_goal ON goal_contributions(goal_id, created_at DESC);
 
 -- ─── assets ──────────────────────────────────────────────
 DO $$ BEGIN CREATE TYPE asset_tx_type AS ENUM ('buy', 'sell'); EXCEPTION WHEN duplicate_object THEN NULL; END $$;

@@ -499,23 +499,54 @@ class StatsService {
 
 ---
 
-## 8. Hedefler / Goals (Bölüm 8)
+## 8. Hedef Birikimler / Goals (Bölüm 8)
+
+TL bazlı birikim hedefleri: her hedefin adı, ikonu, hedef tutarı ve biriken tutarı vardır;
+`progress` yüzdesi sunucuda hesaplanır (ör. ₺60.000 / ₺100.000 → `60.0`).
 
 | Method | Path | Auth |
 |--------|------|:----:|
 | GET | `/api/goals` | ✓ |
 | POST | `/api/goals` | ✓ |
+| GET | `/api/goals/:id` | ✓ |
+| PATCH | `/api/goals/:id` | ✓ |
 | DELETE | `/api/goals/:id` | ✓ |
+| POST | `/api/goals/:id/contributions` | ✓ |
+| GET | `/api/goals/:id/contributions` | ✓ |
 
 ### POST `/api/goals` → `201`
 ```json
-{ "name": "Ev için altın", "type": "gold", "amount": 100, "unit": "gram", "buyPrice": 2450.00 }
+{ "name": "Acil Durum Fonu", "icon": "shield", "targetAmount": 100000, "currentAmount": 60000 }
 ```
-**Yanıt**
+> `icon` opsiyoneldir (varsayılan `"savings"`); istemci etiketi ikona eşler (`shield`, `umbrella`, `laptop`, ...).
+> `currentAmount` opsiyoneldir (varsayılan `0`); verilirse "Başlangıç birikimi" notuyla katkı olarak kaydedilir.
+
+**Yanıt (`GoalOut` — GET/PATCH/contributions da aynı şekli döner)**
 ```json
-{ "id": "uuid", "name": "Ev için altın", "type": "gold", "amount": 100,
-  "unit": "gram", "buyPrice": 2450.00, "createdAt": "2026-07-07T12:00:00Z" }
+{ "id": "uuid", "name": "Acil Durum Fonu", "icon": "shield",
+  "targetAmount": 100000, "currentAmount": 60000, "progress": 60.0, "completed": false,
+  "createdAt": "2026-07-13T12:00:00Z", "updatedAt": "2026-07-13T12:00:00Z" }
 ```
+
+### PATCH `/api/goals/:id` → `200`
+```json
+{ "name": "Acil Fon", "icon": "shield", "targetAmount": 120000 }
+```
+> Alanların hepsi opsiyoneldir; yalnızca gönderilenler güncellenir.
+
+### POST `/api/goals/:id/contributions` → `201` — para ekle / çek
+```json
+{ "amount": 5000, "note": "Maaş günü birikimi" }
+```
+> Pozitif `amount` ekler, negatif çeker. Birikim eksiye düşerse `400 insufficient-savings`.
+> Yanıt güncellenmiş `GoalOut` nesnesidir.
+
+### GET `/api/goals/:id/contributions` → `200`
+```json
+[ { "id": "uuid", "goalId": "uuid", "amount": 5000, "note": "Maaş günü birikimi",
+    "createdAt": "2026-07-13T12:00:00Z" } ]
+```
+> `limit` (varsayılan 50, max 200) ve `offset` query parametreleri desteklenir.
 
 ---
 
@@ -792,7 +823,11 @@ FutureBuilder<List<TransactionModel>>(
 | 18 | GET | `/api/stats/summary` | ✓ |
 | 19 | GET | `/api/goals` | ✓ |
 | 20 | POST | `/api/goals` | ✓ |
-| 21 | DELETE | `/api/goals/:id` | ✓ |
+| 21 | GET | `/api/goals/:id` | ✓ |
+| 21a | PATCH | `/api/goals/:id` | ✓ |
+| 21b | DELETE | `/api/goals/:id` | ✓ |
+| 21c | POST | `/api/goals/:id/contributions` | ✓ |
+| 21d | GET | `/api/goals/:id/contributions` | ✓ |
 | 22 | GET | `/api/assets` | ✓ |
 | 23 | POST | `/api/assets` | ✓ |
 | 24 | POST | `/api/assets/sell` | ✓ |
