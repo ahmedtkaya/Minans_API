@@ -8,7 +8,7 @@ from collections import defaultdict
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..database import get_db
@@ -16,6 +16,7 @@ from ..errors import AppError
 from ..models import RefreshToken, User
 from ..schemas import (
     AuthResponse,
+    ChangePasswordRequest,
     DeleteAccountRequest,
     LoginRequest,
     LogoutRequest,
@@ -160,6 +161,36 @@ async def logout(body: LogoutRequest, db: AsyncSession = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(get_current_user)):
     return UserOut(**user_out(user))
+
+
+@router.post("/change-password", response_model=TokenPair)
+async def change_password(
+    body: ChangePasswordRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Mevcut şifreyi doğrulayıp yenisiyle değiştirir.
+
+    Güvenlik gereği kullanıcının tüm refresh token'ları iptal edilir
+    (diğer cihazlar düşer); bu cihaz için yeni bir token çifti döner.
+    """
+    if not verify_password(body.currentPassword, user.password_hash):
+        raise AppError(400, "invalid-current-password", "Mevcut şifre hatalı.")
+    if len(body.newPassword) < 6:
+        raise AppError(400, "weak-password", "Şifre en az 6 karakter olmalı.")
+    if body.newPassword == body.currentPassword:
+        raise AppError(400, "same-password", "Yeni şifre mevcut şifreyle aynı olamaz.")
+
+    user.password_hash = hash_password(body.newPassword)
+    await db.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked == 0)
+        .values(revoked=1)
+    )
+    access = create_access_token(user.id)
+    new_refresh = await _persist_refresh(db, user.id)
+    await db.commit()
+    return TokenPair(accessToken=access, refreshToken=new_refresh)
 
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)

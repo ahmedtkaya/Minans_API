@@ -28,6 +28,11 @@ class DeleteAccountRequest(BaseModel):
     confirmation: str = Field(min_length=1)
 
 
+class ChangePasswordRequest(BaseModel):
+    currentPassword: str = Field(min_length=1)
+    newPassword: str = Field(min_length=1)
+
+
 class UserOut(BaseModel):
     id: str
     firstName: str

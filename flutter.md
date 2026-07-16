@@ -247,6 +247,7 @@ class ApiClient {
 | POST | `/api/auth/refresh` | ✗ | — |
 | POST | `/api/auth/logout` | ✗ | AuthService.signOut |
 | GET | `/api/auth/me` | ✓ | getCurrentUserModel |
+| POST | `/api/auth/change-password` | ✓ | AuthService.changePassword |
 | DELETE | `/api/auth/account` | ✓ | AuthService.deleteAccount |
 
 ### POST `/api/auth/register` → `201`
@@ -286,6 +287,14 @@ Yanıt register ile aynı. **Hatalar:** `401 invalid-credential`, `404 user-not-
 ```json
 { "id": "uuid", "firstName": "Ahmet", "lastName": "Kaya", "email": "atkaya03@gmail.com" }
 ```
+
+### POST `/api/auth/change-password` → `200`
+```json
+{ "currentPassword": "...", "newPassword": "en az 6 karakter" }   →   { "accessToken": "...", "refreshToken": "..." }
+```
+**Hatalar:** `400 invalid-current-password`, `400 weak-password`, `400 same-password`, `401 unauthorized`.
+> Şifre değişince kullanıcının **tüm refresh token'ları iptal edilir** (diğer cihazlar oturumdan düşer).
+> Yanıttaki yeni token çiftini `TokenStorage`'a yaz — eski refresh token artık geçersizdir.
 
 ### DELETE `/api/auth/account` → `204`
 ```json

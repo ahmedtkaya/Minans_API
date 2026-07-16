@@ -11,6 +11,7 @@ from .asset import (
 )
 from .auth import (
     AuthResponse,
+    ChangePasswordRequest,
     DeleteAccountRequest,
     LoginRequest,
     LogoutRequest,
@@ -50,6 +51,7 @@ __all__ = [
     "RefreshRequest",
     "LogoutRequest",
     "DeleteAccountRequest",
+    "ChangePasswordRequest",
     "UserOut",
     "AuthResponse",
     "TokenPair",
