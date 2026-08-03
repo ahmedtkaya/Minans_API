@@ -10,21 +10,22 @@ from .common import ORMModel
 
 
 class GoalCreate(BaseModel):
-    name: str = Field(min_length=1)
-    icon: str = Field(default="savings", min_length=1)
-    targetAmount: float = Field(gt=0)
-    currentAmount: float = Field(default=0, ge=0)
+    name: str = Field(min_length=1, max_length=100)
+    icon: str = Field(default="savings", min_length=1, max_length=50)
+    targetAmount: float = Field(gt=0, le=1_000_000_000_000)
+    currentAmount: float = Field(default=0, ge=0, le=1_000_000_000_000)
 
 
 class GoalUpdate(BaseModel):
-    name: Optional[str] = Field(default=None, min_length=1)
-    icon: Optional[str] = Field(default=None, min_length=1)
-    targetAmount: Optional[float] = Field(default=None, gt=0)
+    name: Optional[str] = Field(default=None, min_length=1, max_length=100)
+    icon: Optional[str] = Field(default=None, min_length=1, max_length=50)
+    targetAmount: Optional[float] = Field(default=None, gt=0, le=1_000_000_000_000)
 
 
 class GoalContributionCreate(BaseModel):
-    amount: float  # pozitif: para ekle, negatif: para çek
-    note: Optional[str] = None
+    # pozitif: para ekle, negatif: para çek
+    amount: float = Field(ge=-1_000_000_000_000, le=1_000_000_000_000)
+    note: Optional[str] = Field(default=None, max_length=500)
 
 
 class GoalOut(ORMModel):

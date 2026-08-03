@@ -9,8 +9,8 @@ from .common import ORMModel
 
 
 class RecurringPaymentCreate(BaseModel):
-    title: str = Field(min_length=1)
-    amount: float
+    title: str = Field(min_length=1, max_length=100)
+    amount: float = Field(ge=0, le=1_000_000_000_000)
     type: TxType
 
 

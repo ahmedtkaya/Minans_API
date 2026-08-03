@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .config import settings
 from .database import init_models
@@ -33,6 +34,23 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Minans API", version="1.0.0", lifespan=lifespan)
+
+
+# Tüm endpoint'ler küçük JSON gövdeleri alır; daha büyüğü kötüye kullanımdır.
+MAX_BODY_BYTES = 64 * 1024
+
+
+@app.middleware("http")
+async def limit_request_body(request, call_next):
+    content_length = request.headers.get("content-length")
+    if content_length and content_length.isdigit() and int(content_length) > MAX_BODY_BYTES:
+        return JSONResponse(
+            status_code=413,
+            content={
+                "error": {"code": "payload-too-large", "message": "İstek gövdesi çok büyük."}
+            },
+        )
+    return await call_next(request)
 
 
 @app.middleware("http")

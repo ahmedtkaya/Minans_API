@@ -5,32 +5,32 @@ from pydantic import BaseModel, Field
 
 
 class RegisterRequest(BaseModel):
-    firstName: str = Field(min_length=1)
-    lastName: str = Field(min_length=1)
-    email: str
-    password: str
+    firstName: str = Field(min_length=1, max_length=80)
+    lastName: str = Field(min_length=1, max_length=80)
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
 
 
 class LoginRequest(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=254)
+    password: str = Field(max_length=128)
 
 
 class RefreshRequest(BaseModel):
-    refreshToken: str
+    refreshToken: str = Field(max_length=2048)
 
 
 class LogoutRequest(BaseModel):
-    refreshToken: str
+    refreshToken: str = Field(max_length=2048)
 
 
 class DeleteAccountRequest(BaseModel):
-    confirmation: str = Field(min_length=1)
+    confirmation: str = Field(min_length=1, max_length=32)
 
 
 class ChangePasswordRequest(BaseModel):
-    currentPassword: str = Field(min_length=1)
-    newPassword: str = Field(min_length=1)
+    currentPassword: str = Field(min_length=1, max_length=128)
+    newPassword: str = Field(min_length=1, max_length=128)
 
 
 class UserOut(BaseModel):

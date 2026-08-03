@@ -9,9 +9,9 @@ from .common import ORMModel
 
 
 class AssetCreate(BaseModel):
-    type: str
-    quantity: float = Field(gt=0)
-    buyPrice: float
+    type: str = Field(min_length=1, max_length=20)
+    quantity: float = Field(gt=0, le=1_000_000_000)
+    buyPrice: float = Field(ge=0, le=1_000_000_000_000)
     date: UtcDatetime
 
 
@@ -25,9 +25,9 @@ class AssetOut(ORMModel):
 
 
 class AssetSellRequest(BaseModel):
-    type: str
-    sellQuantity: float = Field(gt=0)
-    sellPrice: float = Field(ge=0)
+    type: str = Field(min_length=1, max_length=20)
+    sellQuantity: float = Field(gt=0, le=1_000_000_000)
+    sellPrice: float = Field(ge=0, le=1_000_000_000_000)
 
 
 class AssetSellResponse(BaseModel):

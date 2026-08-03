@@ -10,7 +10,7 @@ from .common import ORMModel
 
 class CardCreate(BaseModel):
     lastFourDigits: str = Field(min_length=4, max_length=4)
-    bank: str = "other"
+    bank: str = Field(default="other", max_length=50)
     cardType: CardTypeEnum = CardTypeEnum.debit
 
 
