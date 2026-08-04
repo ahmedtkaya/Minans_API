@@ -20,6 +20,8 @@ from ..schemas import (
     DeleteAccountRequest,
     LoginRequest,
     LogoutRequest,
+    OpeningBalanceRequest,
+    OpeningBalanceResponse,
     RefreshRequest,
     RegisterRequest,
     TokenPair,
@@ -191,6 +193,31 @@ async def change_password(
     new_refresh = await _persist_refresh(db, user.id)
     await db.commit()
     return TokenPair(accessToken=access, refreshToken=new_refresh)
+
+
+@router.patch("/me/opening-balance", response_model=OpeningBalanceResponse)
+async def set_opening_balance(
+    body: OpeningBalanceRequest,
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Açılış bakiyesi + tarihi (mimari.md Bölüm 4.4).
+
+    Bakiye değişince tüm net değer serisi kayar; mevcut snapshot'lar silinir
+    ve sonraki rapor isteğinde yeniden hesaplanır (mimari.md Bölüm 9).
+    """
+    from decimal import Decimal
+
+    from ..services import net_worth_service
+
+    user.opening_balance = Decimal(str(body.openingBalance))
+    user.opening_balance_date = body.openingBalanceDate
+    await net_worth_service.reset_snapshots(db, user.id)
+    await db.commit()
+    return {
+        "openingBalance": float(user.opening_balance),
+        "openingBalanceDate": user.opening_balance_date,
+    }
 
 
 @router.delete("/account", status_code=status.HTTP_204_NO_CONTENT)

@@ -5,13 +5,17 @@ CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ─── users ───────────────────────────────────────────────
 CREATE TABLE IF NOT EXISTS users (
-    id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    first_name    TEXT NOT NULL,
-    last_name     TEXT NOT NULL,
-    email         TEXT NOT NULL UNIQUE,
-    password_hash TEXT NOT NULL,
-    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
-    updated_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+    id                      UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    first_name              TEXT NOT NULL,
+    last_name               TEXT NOT NULL,
+    email                   TEXT NOT NULL UNIQUE,
+    password_hash           TEXT NOT NULL,
+    -- Alım gücü karnesi (mimari.md Bölüm 3.1)
+    opening_balance         NUMERIC(18,2) NOT NULL DEFAULT 0,
+    opening_balance_date    DATE,
+    net_worth_backfilled_at TIMESTAMPTZ,
+    created_at              TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at              TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 -- ─── cards ───────────────────────────────────────────────
@@ -89,6 +93,49 @@ CREATE TABLE IF NOT EXISTS assets (
 CREATE INDEX IF NOT EXISTS idx_assets_user_date ON assets(user_id, date);
 CREATE INDEX IF NOT EXISTS idx_assets_user_type ON assets(user_id, type);
 
+-- ─── asset_lot_sales (lot bazlı satış defteri, mimari.md 2.2b) ─
+CREATE TABLE IF NOT EXISTS asset_lot_sales (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id        UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    asset_id       UUID NOT NULL REFERENCES assets(id) ON DELETE CASCADE,
+    amount         NUMERIC(18,6) NOT NULL CHECK (amount > 0),
+    unit_price     NUMERIC(18,6) NOT NULL,
+    sold_at        TIMESTAMPTZ NOT NULL,
+    transaction_id UUID REFERENCES transactions(id) ON DELETE SET NULL,
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_asset_lot_sales_user_date ON asset_lot_sales (user_id, sold_at);
+CREATE INDEX IF NOT EXISTS ix_asset_lot_sales_asset ON asset_lot_sales (asset_id);
+
+-- ─── net_worth_snapshots (mimari.md 3.2) ─────────────────
+CREATE TABLE IF NOT EXISTS net_worth_snapshots (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id        UUID          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    month_key      CHAR(7)       NOT NULL,
+    captured_at    TIMESTAMPTZ   NOT NULL,
+    is_final       BOOLEAN       NOT NULL DEFAULT FALSE,
+    source         VARCHAR(16)   NOT NULL DEFAULT 'live',
+    cash_try       NUMERIC(18,2) NOT NULL,
+    assets_try     NUMERIC(18,2) NOT NULL,
+    net_worth_try  NUMERIC(18,2) NOT NULL,
+    usd_try        NUMERIC(18,6) NOT NULL CHECK (usd_try > 0),
+    eur_try        NUMERIC(18,6) NOT NULL CHECK (eur_try > 0),
+    gold_gram_try  NUMERIC(18,6) NOT NULL CHECK (gold_gram_try > 0),
+    created_at     TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    updated_at     TIMESTAMPTZ   NOT NULL DEFAULT now(),
+    CONSTRAINT uq_net_worth_user_month UNIQUE (user_id, month_key)
+);
+CREATE INDEX IF NOT EXISTS ix_net_worth_user_month ON net_worth_snapshots (user_id, month_key DESC);
+
+-- ─── market_rate_history (global kur cache'i, mimari.md 3.3) ─
+CREATE TABLE IF NOT EXISTS market_rate_history (
+    rate_date     DATE PRIMARY KEY,
+    usd_try       NUMERIC(18,6) NOT NULL,
+    eur_try       NUMERIC(18,6) NOT NULL,
+    gold_gram_try NUMERIC(18,6) NOT NULL,
+    fetched_at    TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+
 -- ─── recurring_payments ──────────────────────────────────
 CREATE TABLE IF NOT EXISTS recurring_payments (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -104,10 +151,11 @@ CREATE INDEX IF NOT EXISTS idx_recur_user ON recurring_payments(user_id, created
 CREATE TABLE IF NOT EXISTS ai_insights (
     id           UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     user_id      UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind         VARCHAR(24) NOT NULL DEFAULT 'spending',
     date_key     TEXT NOT NULL,
     insights     JSONB NOT NULL,
     generated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    UNIQUE (user_id, date_key)
+    CONSTRAINT uq_ai_user_kind_date UNIQUE (user_id, kind, date_key)
 );
 
 -- ─── push_subscriptions ──────────────────────────────────

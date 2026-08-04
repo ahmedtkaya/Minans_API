@@ -18,6 +18,7 @@ from .routers import (
     goals,
     insights,
     market,
+    net_worth,
     push,
     recurring_payments,
     stats,
@@ -82,6 +83,7 @@ for module in (
     recurring_payments,
     insights,
     market,
+    net_worth,
     push,
 ):
     app.include_router(module.router)

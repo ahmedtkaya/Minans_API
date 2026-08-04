@@ -1,7 +1,7 @@
 """ai_insights tablosu (backend.md Bölüm 12). Kullanıcı başına günde 1 analiz."""
 from __future__ import annotations
 
-from sqlalchemy import Column, ForeignKey, Text, UniqueConstraint
+from sqlalchemy import Column, ForeignKey, String, Text, UniqueConstraint
 
 from ..database import Base
 from .base import JSONType, UUIDType, created_ts, ts, uuid_pk
@@ -12,8 +12,10 @@ class AiInsight(Base):
 
     id = uuid_pk()
     user_id = Column(UUIDType, ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
-    date_key = Column(Text, nullable=False)  # 'YYYY-MM-DD' (kullanıcının günü)
-    insights = Column(JSONType, nullable=False)  # AiInsight[] dizisi
+    # 'spending' → date_key 'YYYY-MM-DD' (günlük); 'net_worth' → 'YYYY-MM' (aylık).
+    kind = Column(String(24), nullable=False, default="spending", server_default="spending")
+    date_key = Column(Text, nullable=False)
+    insights = Column(JSONType, nullable=False)  # spending: AiInsight[]; net_worth: {try,usd,gold}
     generated_at = created_ts()
 
-    __table_args__ = (UniqueConstraint("user_id", "date_key", name="uq_ai_user_date"),)
+    __table_args__ = (UniqueConstraint("user_id", "kind", "date_key", name="uq_ai_user_kind_date"),)

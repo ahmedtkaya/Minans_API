@@ -80,13 +80,23 @@ db/schema.sql           # referans DDL
 | Sabit ödemeler | `GET/POST /api/recurring-payments`, `DELETE /api/recurring-payments/:id` |
 | AI | `GET /api/insights`, `POST /api/insights/analyze` |
 | Piyasa | `GET /api/market/prices` |
+| Alım gücü karnesi | `GET /api/net-worth/{report,snapshots}`, `POST /api/net-worth/backfill`, `PATCH /api/auth/me/opening-balance` |
 | Push | `POST /api/push/{subscribe,unsubscribe}` |
 
 ## Önemli Davranışlar
 
 - **Kullanıcı izolasyonu:** her sorgu `WHERE user_id = <token.sub>`; başkasının kaydına `404`.
+- **Varlık alımı:** `POST /api/assets` otomatik `asset_purchase` **gider** işlemi oluşturur
+  (nakit azalır, varlık artar; net değer sabit kalır — mimari.md Bölüm 2.2a).
 - **Varlık satışı (FIFO):** `POST /api/assets/sell` en eski alıştan başlayarak düşer, otomatik
   `asset_sale` gelir işlemi oluşturur; hepsi tek DB transaction'ında (`app/services/asset_service.py`).
+  Alış lotları silinmez/azaltılmaz; tüketim `asset_lot_sales` defterine yazılır, böylece geçmiş
+  portföy her an için yeniden kurulabilir (mimari.md Bölüm 2.2b).
+- **Alım gücü karnesi:** aylık net değer snapshot'ları (`net_worth_snapshots`) TL bazında saklanır;
+  USD/gram altın karşılıkları o ayın kurlarından türetilir. Kapanmış aylar `is_final=true` ile
+  dondurulur, içinde bulunulan ay her istekte canlı hesaplanır. Tarihsel kurlar kullanıcıdan
+  bağımsız `market_rate_history` cache'inde tutulur. Rapor için açılış bakiyesi zorunludur
+  (`OPENING_BALANCE_REQUIRED`); açılış bakiyesi değişirse tüm snapshot'lar silinip yeniden hesaplanır.
 - **AI içgörüleri:** kullanıcı başına günde 1 analiz; aynı gün tekrar istenirse cache'ten
   (`fromCache: true`) döner. Groq API anahtarı yalnızca backend'de.
 - **Zaman filtreleri** (`today|week|month|year`) sunucuda `DEFAULT_TIMEZONE` (Europe/Istanbul)

@@ -4,7 +4,16 @@ from __future__ import annotations
 from decimal import Decimal
 from typing import Any, Optional
 
-from .models import Asset, Card, Goal, GoalContribution, RecurringPayment, Transaction, User
+from .models import (
+    Asset,
+    Card,
+    Goal,
+    GoalContribution,
+    NetWorthSnapshot,
+    RecurringPayment,
+    Transaction,
+    User,
+)
 
 
 def _f(value: Any) -> Optional[float]:
@@ -86,6 +95,52 @@ def card_out(c: Card) -> dict:
         "bank": _enum(c.bank),
         "cardType": _enum(c.card_type),
         "createdAt": c.created_at,
+    }
+
+
+def _derived_units(s: NetWorthSnapshot) -> dict:
+    """USD/altın karşılıkları kolonda saklanmaz, kurlardan türetilir (mimari.md 3.2)."""
+    net = Decimal(s.net_worth_try)
+    return {
+        "try": round(float(net), 2),
+        "usd": round(float(net / Decimal(s.usd_try)), 2),
+        "gold": round(float(net / Decimal(s.gold_gram_try)), 2),
+    }
+
+
+def net_worth_series_item(s: NetWorthSnapshot) -> dict:
+    units = _derived_units(s)
+    return {
+        "monthKey": s.month_key,
+        "try": units["try"],
+        "usd": units["usd"],
+        "gold": units["gold"],
+        "rates": {
+            "usdTry": _f(s.usd_try),
+            "eurTry": _f(s.eur_try),
+            "goldGramTry": _f(s.gold_gram_try),
+        },
+    }
+
+
+def net_worth_snapshot_out(s: NetWorthSnapshot) -> dict:
+    units = _derived_units(s)
+    return {
+        "id": str(s.id),
+        "monthKey": s.month_key,
+        "capturedAt": s.captured_at,
+        "isFinal": bool(s.is_final),
+        "source": s.source,
+        "cashTry": _f(s.cash_try),
+        "assetsTry": _f(s.assets_try),
+        "netWorthTry": _f(s.net_worth_try),
+        "netWorthUsd": units["usd"],
+        "netWorthGold": units["gold"],
+        "rates": {
+            "usdTry": _f(s.usd_try),
+            "eurTry": _f(s.eur_try),
+            "goldGramTry": _f(s.gold_gram_try),
+        },
     }
 
 
