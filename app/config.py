@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     jwt_refresh_secret: str = "dev-refresh-secret-change-me"
     jwt_access_ttl: str = "15m"
     jwt_refresh_ttl: str = "30d"
+    # jwt_refresh_ttl: str = "30d"
 
     groq_api_key: str = ""
     groq_model: str = "llama-3.3-70b-versatile"
